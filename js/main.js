@@ -1,3 +1,34 @@
+window.docReady = (function () {
+  var callbacks = [];
+  var ready = document.readyState === "complete";
+
+  function runCallbacks() {
+    if (ready) return;
+    ready = true;
+    callbacks.forEach(function (callback) {
+      callback.fn(callback.ctx);
+    });
+    callbacks = [];
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runCallbacks);
+  } else {
+    runCallbacks();
+  }
+
+  return function (callback, context) {
+    if (typeof callback !== "function") {
+      throw new TypeError("callback for docReady(fn) must be a function");
+    }
+    if (ready) {
+      callback(context);
+    } else {
+      callbacks.push({ fn: callback, ctx: context });
+    }
+  };
+})();
+
 document.getElementById('accessibilityOptionsTrigger').onclick = function(){
   document.getElementById('accessibilityOptions').classList.add('fullscreen-modal--active');
   this.setAttribute('aria-expanded', 'true');
@@ -45,7 +76,7 @@ document.getElementById('colorDark').onclick = function(){
   body.classList.remove('accessibility-color-light');
   body.classList.remove('accessibility-color-yellow');
 
-  document.cookie = "color_class=dark; Path=/; ";
+  document.cookie = "color_class=dark; Path=/; SameSite=None; Secure";
 
 }
 
@@ -54,7 +85,7 @@ document.getElementById('colorLight').onclick = function(){
   body.classList.remove('accessibility-color-dark');
   body.classList.remove('accessibility-color-yellow');
 
-  document.cookie = "color_class=light; Path=/;";
+  document.cookie = "color_class=light; Path=/; SameSite=None; Secure";
 }
 
 document.getElementById('colorYellow').onclick = function(){
@@ -62,21 +93,21 @@ document.getElementById('colorYellow').onclick = function(){
   body.classList.remove('accessibility-color-dark');
   body.classList.remove('accessibility-color-light');
 
-  document.cookie = "color_class=yellow; Path=/; ";
+  document.cookie = "color_class=yellow; Path=/; SameSite=None; Secure";
 }
 
 document.getElementById('fontSizeLarge').onclick = function(){
   body.classList.add('accessibility-font-l');
   body.classList.remove('accessibility-font-xl');
 
-  document.cookie = "font_class=l; Path=/; ";
+  document.cookie = "font_class=l; Path=/; SameSite=None; Secure";
 }
 
 document.getElementById('fontSizeExtraLarge').onclick = function(){
   body.classList.add('accessibility-font-xl');
   body.classList.remove('accessibility-font-l');
 
-  document.cookie = "font_class=xl; Path=/;";
+  document.cookie = "font_class=xl; Path=/; SameSite=None; Secure";
 }
 
 docReady(function(){
@@ -276,6 +307,12 @@ document.addEventListener('keydown', function(e) {
 
 firstFocusableElement.focus();
 
+// Remove focus state on mouseleave and touchend
+function mouseIsOut(el) {
+  el.on('mouseleave touchend', function() {
+  });
+}
+
 
 document.getElementById('navItem1').onclick = function(){
   var headerNavModal = document.getElementById('headerNavModal');
@@ -330,6 +367,32 @@ docReady(function () {
     })
   }
 })
+
+(function () {
+  var lazyImages = document.querySelectorAll('img[data-src]');
+
+  function loadImage(image) {
+    image.src = image.getAttribute('data-src');
+    image.removeAttribute('data-src');
+  }
+
+  if (!('IntersectionObserver' in window)) {
+    Array.prototype.forEach.call(lazyImages, loadImage);
+    return;
+  }
+
+  var imageObserver = new window.IntersectionObserver(function (entries, observer) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      loadImage(entry.target);
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: '200px 0px' });
+
+  Array.prototype.forEach.call(lazyImages, function (image) {
+    imageObserver.observe(image);
+  });
+})();
 
 docReady(function () {
   var closeModalBtns = document.getElementsByClassName('closeModalBtn');
@@ -640,11 +703,9 @@ docReady(function () {
 
       if( this.classList.contains("segmented-controls__btn--active") ){
         //this.classList.remove("segmented-controls__btn--active");
-        this.blur();
       }
       else{
         this.classList.add("segmented-controls__btn--active");
-        this.blur();
       }
     };
   }
@@ -703,3 +764,7 @@ docReady(function(){
       }
   })();
 })
+
+if (window.hljs) {
+  hljs.highlightAll();
+}
