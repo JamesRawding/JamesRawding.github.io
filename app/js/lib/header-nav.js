@@ -51,4 +51,4 @@ docReady(function () {
       document.getElementById('closeNavModal').focus();
     })
   }
-})
+});

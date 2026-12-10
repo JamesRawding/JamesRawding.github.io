@@ -366,7 +366,7 @@ docReady(function () {
       document.getElementById('closeNavModal').focus();
     })
   }
-})
+});
 
 (function () {
   var lazyImages = document.querySelectorAll('img[data-src]');
@@ -414,9 +414,10 @@ docReady(function () {
 
 //close modal ons ESC keydown
 document.addEventListener("keydown",
-  function(){
-    if (event.keyCode == 27) {
+  function(event){
+    if (event.keyCode === 27) {
       var fullScreenModals = document.getElementsByClassName('fullscreen-modal');
+      var modalTrigger = document.getElementsByClassName('modalTrigger');
 
       for (var i = fullScreenModals.length - 1; i >= 0; i--){
         fullScreenModals[i].classList.remove('fullscreen-modal--active');
