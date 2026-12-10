@@ -3,18 +3,12 @@ const { src, dest, watch, series, parallel } = require('gulp'),
       sourcemaps = require('gulp-sourcemaps'),
       sass = require('gulp-sass')(require('sass')),
       minifyCSS  = require('gulp-clean-css'),
-      minify = require('gulp-minify'),
       concat = require('gulp-concat'),
-      uglify = require('gulp-uglify'),
+      terser = require('gulp-terser'),
       nunjucksRender = require('gulp-nunjucks-render'),
-      touch = require('gulp-touch-cmd'), // Timestamping removed from Gulp 4, duh!
-      merge = require('merge-stream'),
-      pump = require('pump'),
-      fsCache = require('gulp-fs-cache'),
       changed = require('gulp-changed'),
       browserSync = require('browser-sync').create(),
-      rename = require('gulp-rename'),
-      gulp = require('gulp');
+      rename = require('gulp-rename');
 
 const watchMe = {
     scssFirstLevel: 'app/scss/**/**/*.scss',
@@ -30,33 +24,25 @@ const jsFolders = ['app/js/lib/']; // For merging
 
 
 function scssCriticalTask() {
-  const criticalCache = fsCache('.gulp-cache/critical');
   return src('app/scss/templates/**/**/critical.scss')
     .pipe(sourcemaps.init()) // initialize sourcemaps first!
     .pipe(sass().on('error', sass.logError)) // Error log to keep session going when scss contains error
-    .pipe(criticalCache)
     .pipe(minifyCSS())
-    .pipe(criticalCache.restore)
     .pipe(sourcemaps.write('.')) // Write sourcemap in current directory after minifying!
     .pipe(changed(mainCSSDestination, {hasChanged: changed.compareContents}))
     .pipe(dest(mainCSSDestination))
-    .pipe(browserSync.stream())
-    .pipe(touch()); // Timestamp as last item as it stops stream working otherwise
+    .pipe(browserSync.stream());
 }
 
 function scssNonCriticalTask() {
-  const nonCriticalCache = fsCache('.gulp-cache/non-critical');
   return src('app/scss/templates/**/**/non-critical.scss')
     .pipe(sourcemaps.init()) // Initialize sourcemaps first!
     .pipe(sass({outputStyle: 'compressed'}).on('error', sass.logError)) // Error log to keep session going when scss contains error
-    .pipe(nonCriticalCache)
     .pipe(minifyCSS())
-    .pipe(nonCriticalCache.restore)
     .pipe(sourcemaps.write('.')) // Write sourcemap in current directory after minifying!
     .pipe(changed(mainCSSDestination, {hasChanged: changed.compareContents}))
     .pipe(dest(mainCSSDestination))
-    .pipe(browserSync.stream())
-    .pipe(touch()); // Timestamp as last item as it stops stream working otherwise
+    .pipe(browserSync.stream());
 }
 
 function scssDesignSystemTask() {
@@ -66,41 +52,42 @@ function scssDesignSystemTask() {
     .pipe(minifyCSS())
     .pipe(sourcemaps.write('.')) // Write sourcemap in current directory after minifying!
     .pipe(dest('app/design-system/css'))
-    .pipe(browserSync.stream())
-    .pipe(touch()); // Timestamp as last item as it stops stream working otherwise
+    .pipe(browserSync.stream());
 }
 
 
 
 function nunjucksTask(){
   const nunjucksDestination = 'app';
-  return pump ([ // Pump is a way of grouping the pipes together (faster for this, not for CSS)
-    src('app/pages/**/*.+(html|nunjucks)'),
-    nunjucksRender({
+  return src('app/pages/**/*.+(html|nunjucks)')
+    .pipe(nunjucksRender({
         path: ['app/templates']
-      }),
-    changed(nunjucksDestination, {hasChanged: changed.compareContents}),
-    dest(nunjucksDestination),
-    browserSync.stream()
-  ])
+      }))
+    .pipe(changed(nunjucksDestination, {hasChanged: changed.compareContents}))
+    .pipe(dest(nunjucksDestination))
+    .pipe(browserSync.stream());
+}
+
+function highlightTask() {
+  return src('app/css/a11y-dark.min.css')
+    .pipe(dest('app/css'));
+}
+
+function highlightJsTask() {
+  return src('app/js/highlight.min.js')
+    .pipe(dest('app/js'));
 }
 
 
 function jsTask() {
-  const jsCache = fsCache('.gulp-cache/js');
   const jsDestination = 'app/js';
-  const allTheLovelyJS = jsFolders.map(function(folder) {
-    return src(folder + '*.js')
-  });
-  return pump ([ // Pump is a way of grouping the pipes together (faster for this, not for CSS)
-    merge(allTheLovelyJS), // Merge all the lovely JS
-    concat('main.js'),
-    minify(),
-    jsCache,
-    jsCache.restore,
-    dest('app/js'),
-    browserSync.stream()
-  ])
+  return src('app/js/lib/*.js')
+    .pipe(concat('main.js'))
+    .pipe(dest(jsDestination))
+    .pipe(terser())
+    .pipe(rename({ basename: 'main-min' }))
+    .pipe(dest('app/js'))
+    .pipe(browserSync.stream());
 }
 
 
@@ -128,3 +115,4 @@ function watchTask(done) {
 }
 // Gulp first compile - all the tasks in parallel and then the watch
 exports.default = series(parallel(scssCriticalTask, scssNonCriticalTask, scssDesignSystemTask, jsTask, nunjucksTask), watchTask);
+exports.build = series(parallel(scssCriticalTask, scssNonCriticalTask, scssDesignSystemTask, jsTask, nunjucksTask, highlightTask, highlightJsTask));

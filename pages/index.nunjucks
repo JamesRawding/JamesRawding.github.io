@@ -4,7 +4,7 @@
 {% set hero_image_src = 'https://res.cloudinary.com/dgddraffq/image/upload/f_auto,q_auto/v1631874133/JR-Clipped_odcvyh.jpg' %}
 {% set hero_image_alt = '' %}
 
-{% set none_critical_css = "<script> loadCSS( '/css/templates/index/non-critical.css' ); </script>" %}
+{% set none_critical_css = '<link rel="stylesheet" href="/css/templates/index/non-critical.css">' %}
 
 
 {% extends "layout.nunjucks" %}

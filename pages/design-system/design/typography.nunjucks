@@ -4,7 +4,7 @@
 
 {% set critical_css = '<link rel="stylesheet" href="/css/templates/design-system/critical.css">' %}
 
-{% set none_critical_css = "<script> loadCSS( '/css/templates/design-system/non-critical.css' ); </script>" %}
+{% set none_critical_css = '<link rel="stylesheet" href="/css/templates/design-system/non-critical.css">' %}
 
 
 {% extends "layout.nunjucks" %}
